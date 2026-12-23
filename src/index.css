@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+
+/* 主题色板：奶油白 / 浅粉 / 淡紫 / 云朵蓝 / 薄荷绿。
+   以 @theme 声明，Tailwind 会生成 bg-cream、text-ink 等工具类。 */
+@theme {
+  --color-cream: #fdfbf7;
+  --color-cream-deep: #f6f1ea;
+  --color-blush: #f7e6e3;
+  --color-blush-deep: #efd2cd;
+  --color-lilac: #eae4f4;
+  --color-lilac-deep: #d9cfea;
+  --color-cloud: #dcebf3;
+  --color-cloud-deep: #c9dfea;
+  --color-mint: #e3f1e9;
+  --color-mint-deep: #bfe3cf;
+  --color-ink: #5b5563;
+  --color-ink-soft: #8f8898;
+
+  /* 插画重音色：比 deep 更实，保证装饰图形在色块上清晰可辨。 */
+  --color-blush-ink: #e3aca4;
+  --color-lilac-ink: #b6a3dd;
+  --color-mint-ink: #8ecbad;
+  --color-cloud-ink: #9bc3da;
+
+  --font-sans: 'Inter', 'PingFang SC', 'Microsoft YaHei', system-ui,
+    -apple-system, 'Segoe UI', sans-serif;
+}
+
+/* 轻柔漂浮 / 闪烁动画：幅度小、周期慢，避免躁动感。 */
+@keyframes mp-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-14px);
+  }
+}
+
+@keyframes mp-float-soft {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes mp-drift {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(10px);
+  }
+}
+
+@keyframes mp-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@keyframes mp-sway {
+  0%,
+  100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(2.5deg);
+  }
+}
+
+/* 移动端菜单展开：轻微下滑 + 淡入，时长很短，不做复杂编排。 */
+@keyframes mp-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: var(--color-cream);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-weight: 400;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-lilac);
+    color: var(--color-ink);
+  }
+}
+
+@layer utilities {
+  .animate-float {
+    animation: mp-float 7s ease-in-out infinite;
+  }
+  .animate-float-soft {
+    animation: mp-float-soft 9s ease-in-out infinite;
+  }
+  .animate-drift {
+    animation: mp-drift 11s ease-in-out infinite;
+  }
+  .animate-twinkle {
+    animation: mp-twinkle 4.5s ease-in-out infinite;
+  }
+  .animate-sway {
+    animation: mp-sway 8s ease-in-out infinite;
+  }
+  .animate-menu-in {
+    animation: mp-menu-in 0.22s ease-out;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* 尊重系统「减少动态效果」偏好：关闭装饰性漂浮 / 闪烁动画。 */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-float,
+  .animate-float-soft,
+  .animate-drift,
+  .animate-twinkle,
+  .animate-sway,
+  .animate-menu-in {
+    animation: none !important;
+  }
+}

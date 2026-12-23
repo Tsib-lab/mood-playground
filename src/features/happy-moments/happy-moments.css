@@ -1,0 +1,635 @@
+/* 快乐收藏：玻璃罐缓慢漂浮、加载骨架微光、新增弹层与成功提示的入场动画。
+   只使用克制的 transform / opacity / 背景位移；减少动态效果偏好下全部停用。 */
+
+.hm-jar-float {
+  animation: hm-jar-float 8s ease-in-out infinite;
+}
+
+@keyframes hm-jar-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.hm-skeleton {
+  background-color: rgba(91, 85, 99, 0.06);
+  background-image: linear-gradient(
+    90deg,
+    rgba(91, 85, 99, 0.04) 0%,
+    rgba(255, 255, 255, 0.72) 50%,
+    rgba(91, 85, 99, 0.04) 100%
+  );
+  background-size: 200% 100%;
+  animation: hm-shimmer 1.8s ease-in-out infinite;
+}
+
+@keyframes hm-shimmer {
+  0% {
+    background-position: 150% 0;
+  }
+  100% {
+    background-position: -50% 0;
+  }
+}
+
+/* P2 新增弹层：遮罩淡入 + 面板轻柔上浮，移动端从底部升起的感觉一致。 */
+.hm-dialog-backdrop {
+  animation: hm-overlay-in 0.22s ease-out both;
+}
+
+.hm-dialog-panel {
+  animation: hm-dialog-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hm-toast {
+  animation: hm-toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hm-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes hm-dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hm-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* P4 搜索框：使用自定义清除按钮，隐藏浏览器自带的搜索清除图标，避免出现两个叉号。 */
+.hm-search-input::-webkit-search-decoration,
+.hm-search-input::-webkit-search-cancel-button,
+.hm-search-input::-webkit-search-results-button,
+.hm-search-input::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* P5 随机回顾：新纸条轻轻浮现 → 日期先淡入 → 正文随后浮现；上一张纸条叠在上方轻轻淡出。 */
+.hm-random-paper {
+  animation: hm-random-paper-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hm-random-paper-leaving {
+  animation: hm-random-paper-out 0.2s ease-out both;
+  pointer-events: none;
+}
+
+.hm-random-date {
+  animation: hm-random-date-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) 0.05s both;
+}
+
+.hm-random-body {
+  animation: hm-random-body-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+}
+
+.hm-random-twinkle {
+  animation: hm-random-twinkle 2.8s ease-in-out infinite;
+}
+
+@keyframes hm-random-paper-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes hm-random-paper-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.985);
+  }
+}
+
+@keyframes hm-random-date-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hm-random-body-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hm-random-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.9);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+/* P6 导入备份：写入中的小图标轻柔呼吸，减少动态效果时保持静止。 */
+.hm-backup-pulse {
+  animation: hm-backup-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes hm-backup-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+    transform: scale(0.97);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* P7 快乐来信：把收藏卡片改造成信封（全部为 CSS / SVG 矢量层，无位图、无滤镜阴影堆叠）。
+   未拆开：信封底 + 正面口袋 + 封口翻盖贴纸 + 「一封快乐来信」 + 收藏日期 / 时间 + 「点击拆开」，不渲染正文。
+   拆开（560ms，与 MomentCard.tsx 的 OPEN_DURATION_MS 一致）：信封轻微上浮 → 封口翻开、贴纸淡出 → 信纸升起。 */
+.hm-env {
+  --hm-env-bg: #f7e6e3;
+  --hm-env-accent: #e3aca4;
+  --hm-env-pocket: #f8eae8;
+  --hm-env-flap: #fbf2f1;
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 320 / 224;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  background: transparent;
+  color: #3c3744;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transform: translateY(0);
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+  perspective: 900px;
+}
+
+.hm-env:focus-visible {
+  outline: 2px solid rgba(60, 55, 68, 0.4);
+  outline-offset: 3px;
+}
+
+.hm-env[data-state='idle']:active {
+  transform: translateY(-1px) scale(0.996);
+}
+
+/* 桌面端（支持 hover 的精确指针）悬停时信封轻轻上浮；触屏不依赖 hover，点击即可拆开。 */
+@media (hover: hover) and (pointer: fine) {
+  .hm-env[data-state='idle']:hover {
+    transform: translateY(-5px);
+  }
+
+  .hm-env[data-state='idle']:hover .hm-env-back {
+    box-shadow:
+      0 26px 42px -26px rgba(91, 85, 99, 0.44),
+      inset 0 1px 0 rgba(255, 255, 255, 0.74);
+  }
+
+  .hm-env[data-state='idle']:hover .hm-env-seal {
+    transform: translate(-50%, -50%) scale(1.05) rotate(-4deg);
+  }
+
+  .hm-env[data-state='idle']:hover .hm-env-hint {
+    color: rgba(60, 55, 68, 0.82);
+  }
+
+  .hm-env[data-state='idle']:hover .hm-env-hint svg {
+    transform: translateX(2px);
+  }
+}
+
+/* 信封底：记录颜色 + 斜向柔光与角落亮斑。 */
+.hm-env-back {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: 26px;
+  border: 1px solid rgba(255, 255, 255, 0.84);
+  background-color: var(--hm-env-bg);
+  background-image:
+    radial-gradient(120% 90% at 84% 6%, rgba(255, 255, 255, 0.52), rgba(255, 255, 255, 0) 56%),
+    linear-gradient(
+      152deg,
+      rgba(255, 255, 255, 0.3),
+      rgba(255, 255, 255, 0.06) 48%,
+      rgba(255, 255, 255, 0) 74%
+    );
+  box-shadow:
+    0 16px 34px -26px rgba(91, 85, 99, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  transition: box-shadow 0.32s ease;
+  pointer-events: none;
+}
+
+/* 信纸：默认完全藏在（不透明的）口袋后面，拆信时缓缓升起并从信封上缘探出；
+   只含装饰徽章与抽象线条，没有任何正文文字。底缘裁掉的一小截只会落在口袋遮挡范围内。 */
+.hm-env-paper {
+  position: absolute;
+  left: 11%;
+  right: 11%;
+  top: 48%;
+  height: 56%;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  clip-path: inset(0 0 10% 0);
+  border-radius: 12px 12px 8px 8px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: linear-gradient(180deg, #fffefb 0%, #fbf7f0 100%);
+  box-shadow: 0 10px 20px -14px rgba(91, 85, 99, 0.36);
+  opacity: 0;
+  transform: translateY(0);
+  transition:
+    transform 0.28s ease,
+    opacity 0.28s ease;
+  pointer-events: none;
+}
+
+.hm-env-paper-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.75);
+}
+
+.hm-env-paper-badge svg {
+  width: 15px;
+  height: 15px;
+}
+
+.hm-env-paper-lines {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+}
+
+.hm-env-paper-line {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.26;
+}
+
+.hm-env-paper-line:nth-child(1) {
+  width: 56%;
+}
+
+.hm-env-paper-line:nth-child(2) {
+  width: 40%;
+}
+
+.hm-env-paper-line:nth-child(3) {
+  width: 24%;
+}
+
+/* 信封正面口袋与封口翻盖（SVG 拉伸铺满，viewBox 与卡片 320:224 同比例）。 */
+.hm-env-pocket,
+.hm-env-flap-group {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.hm-env-pocket {
+  z-index: 2;
+}
+
+/* 口袋与翻盖使用不透明同色系层次色，保证未升起 / 升起过程中的信纸被口袋完全遮住。 */
+.hm-env-pocket-fill {
+  fill: var(--hm-env-pocket);
+}
+
+.hm-env-flap-fill {
+  fill: var(--hm-env-flap);
+}
+
+.hm-env-flap-group {
+  z-index: 4;
+  transform-origin: 50% 0;
+  transform: rotateX(0deg);
+  transition:
+    transform 0.3s cubic-bezier(0.3, 0.7, 0.3, 1),
+    opacity 0.3s ease;
+}
+
+.hm-env-flap-shape {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* 封口贴纸：圆形纸贴 + 记录装饰主题，落在翻盖尖端。 */
+.hm-env-seal {
+  position: absolute;
+  left: 50%;
+  top: 47.5%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 15.2%;
+  aspect-ratio: 1;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  background: rgba(255, 253, 250, 0.95);
+  color: var(--hm-env-accent);
+  box-shadow:
+    0 8px 16px -10px rgba(91, 85, 99, 0.42),
+    0 0 0 3px rgba(255, 255, 255, 0.32);
+  transform: translate(-50%, -50%);
+  transition:
+    transform 0.3s ease,
+    opacity 0.3s ease;
+}
+
+.hm-env-seal::after {
+  content: '';
+  position: absolute;
+  inset: 13%;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  opacity: 0.32;
+}
+
+.hm-env-seal svg {
+  position: relative;
+  width: 46%;
+  height: 46%;
+}
+
+/* 信封正面文案：标题在口袋中央偏上，日期 / 时间与「点击拆开」在底部两端。 */
+.hm-env-copy {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 66.5%;
+  z-index: 5;
+  text-align: center;
+  pointer-events: none;
+}
+
+.hm-env-title {
+  display: inline-block;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: 0.2em;
+  text-indent: 0.2em;
+  color: rgba(60, 55, 68, 0.72);
+}
+
+.hm-env-footer {
+  position: absolute;
+  left: 7.5%;
+  right: 7.5%;
+  bottom: 5.8%;
+  z-index: 5;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  pointer-events: none;
+}
+
+.hm-env-when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hm-env-date {
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.03em;
+  color: rgba(60, 55, 68, 0.66);
+  white-space: nowrap;
+}
+
+.hm-env-time {
+  font-size: 10px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: rgba(60, 55, 68, 0.48);
+  white-space: nowrap;
+}
+
+.hm-env-hint {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  color: rgba(60, 55, 68, 0.56);
+  transition: color 0.28s ease;
+}
+
+.hm-env-hint svg {
+  width: 12px;
+  height: 12px;
+  transition: transform 0.28s ease;
+}
+
+/* 拆信：信封上浮 → 封口翻开、贴纸淡出 → 信纸升起（总时长 560ms，一次播放）。 */
+.hm-env[data-state='opening'] {
+  animation: hm-env-lift 560ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+
+.hm-env[data-state='opening'] .hm-env-flap-group {
+  animation: hm-env-flap-open 560ms cubic-bezier(0.3, 0.72, 0.28, 1) both;
+}
+
+.hm-env[data-state='opening'] .hm-env-seal {
+  animation: hm-env-seal-out 560ms ease-out both;
+}
+
+.hm-env[data-state='opening'] .hm-env-paper {
+  animation: hm-env-paper-out 560ms cubic-bezier(0.22, 0.8, 0.26, 1) both;
+}
+
+/* 拆信完成、详情弹层打开期间保持展开姿态；弹层关闭、焦点回到卡片后复位。 */
+.hm-env[data-state='open'] .hm-env-flap-group {
+  transform: rotateX(-112deg);
+  opacity: 0.92;
+}
+
+.hm-env[data-state='open'] .hm-env-seal {
+  opacity: 0;
+  transform: translate(-50%, -78%) scale(0.86) rotate(-10deg);
+}
+
+.hm-env[data-state='open'] .hm-env-paper {
+  opacity: 1;
+  transform: translateY(-38%) rotate(-0.6deg);
+}
+
+@keyframes hm-env-lift {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  20% {
+    transform: translateY(-6px) scale(1.012);
+  }
+  72% {
+    transform: translateY(-3px) scale(1.006);
+  }
+  100% {
+    transform: translateY(-2px) scale(1);
+  }
+}
+
+@keyframes hm-env-flap-open {
+  0% {
+    transform: rotateX(0deg);
+  }
+  18% {
+    transform: rotateX(-14deg);
+  }
+  100% {
+    transform: rotateX(-112deg);
+  }
+}
+
+@keyframes hm-env-seal-out {
+  0%,
+  12% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+  }
+  46% {
+    opacity: 0;
+    transform: translate(-50%, -78%) scale(0.86) rotate(-10deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -78%) scale(0.86) rotate(-10deg);
+  }
+}
+
+@keyframes hm-env-paper-out {
+  0% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  24% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  34% {
+    opacity: 1;
+    transform: translateY(-10%);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-42%) rotate(-0.9deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(-38%) rotate(-0.6deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hm-jar-float,
+  .hm-skeleton,
+  .hm-dialog-backdrop,
+  .hm-dialog-panel,
+  .hm-toast,
+  .hm-random-paper,
+  .hm-random-paper-leaving,
+  .hm-random-date,
+  .hm-random-body,
+  .hm-random-twinkle,
+  .hm-backup-pulse,
+  .hm-env,
+  .hm-env[data-state='opening'],
+  .hm-env[data-state='opening'] .hm-env-flap-group,
+  .hm-env[data-state='opening'] .hm-env-seal,
+  .hm-env[data-state='opening'] .hm-env-paper {
+    animation: none;
+  }
+
+  .hm-env,
+  .hm-env-back,
+  .hm-env-paper,
+  .hm-env-flap-group,
+  .hm-env-seal,
+  .hm-env-hint,
+  .hm-env-hint svg {
+    transition: none;
+  }
+
+  /* 减少动态效果时不播放拆信过程，也不保留悬停 / 按下位移。 */
+  .hm-env,
+  .hm-env[data-state='idle']:hover,
+  .hm-env[data-state='idle']:active {
+    transform: none;
+  }
+
+  /* 减少动态效果时旧纸条直接隐藏，避免静止地叠在新纸条上方。 */
+  .hm-random-paper-leaving {
+    display: none;
+  }
+
+  .hm-skeleton {
+    background-image: none;
+  }
+}

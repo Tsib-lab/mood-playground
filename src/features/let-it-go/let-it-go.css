@@ -1,0 +1,2125 @@
+/* Let It Go —— 蓄力、接触与爆裂全部以 transform / opacity 驱动；
+   时长与命中点由组件通过 CSS 变量下发，与 useReleaseSequence 的时间轴同源。 */
+
+/* ---------- 入场与常驻 ---------- */
+
+.lp-panel-in {
+  animation: lp-panel-in 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes lp-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lp-shake {
+  position: relative;
+}
+
+.lp-float {
+  /* 兜底时间轴（与 RELEASE_TOOLS 一致），组件会按实际工具覆写。 */
+  --lp-enter: 120ms;
+  --lp-press: 168ms;
+  --lp-hold: 12ms;
+  --lp-windup: 300ms;
+  --lp-burst: 460ms;
+  --lp-hit-x: 50%;
+  --lp-hit-y: 20%;
+  --lp-origin: 50% 34%;
+  position: relative;
+  animation: lp-float 8s ease-in-out infinite;
+}
+.lp-float[data-tool='mallet'] {
+  --lp-origin: 50% 88%;
+}
+.lp-float[data-tool='pin'] {
+  --lp-origin: var(--lp-hit-x) var(--lp-hit-y);
+}
+.lp-float[data-tool='wand'] {
+  --lp-origin: 50% 62%;
+}
+/* 演出期间冻结漂浮，让工具、气球与碎片处在同一坐标系。 */
+.lp-float[data-phase] {
+  animation-play-state: paused;
+}
+
+@keyframes lp-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-1.1deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1.3deg);
+  }
+}
+
+.lp-string {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: lp-string 5.5s ease-in-out infinite;
+}
+@keyframes lp-string {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+.lp-body {
+  transition: fill 280ms ease;
+}
+
+/* 进入释放步骤时的一次「充气」 */
+.lp-inflate {
+  animation: lp-inflate 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes lp-inflate {
+  0% {
+    transform: scale(0.92);
+  }
+  55% {
+    transform: scale(1.03);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.lp-badge-sway {
+  animation: lp-badge-sway 1.8s ease-in-out infinite;
+  transform-origin: 75% 50%;
+}
+@keyframes lp-badge-sway {
+  0%,
+  100% {
+    transform: rotate(-2.2deg);
+  }
+  50% {
+    transform: rotate(2.2deg);
+  }
+}
+
+/* ---------- 点击前的瞄准预反馈 ---------- */
+
+.lp-aim {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+  color: var(--color-ink);
+  opacity: 0;
+  transform: var(--lp-aim-idle);
+  transition:
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  filter: drop-shadow(0 4px 8px rgba(91, 85, 99, 0.16));
+}
+.lp-aim[data-tool='mallet'] {
+  left: 70%;
+  top: 0%;
+  --lp-aim-idle: translate(26%, -42%) rotate(24deg) scale(0.86);
+  --lp-aim-hover: translate(0, 0) rotate(-30deg) scale(1);
+  --lp-aim-press: translate(-18%, -12%) rotate(-50deg) scale(1.06);
+}
+.lp-aim[data-tool='pin'] {
+  left: 88%;
+  top: 24%;
+  --lp-aim-idle: translate(36%, -18%) rotate(10deg) scale(0.86);
+  --lp-aim-hover: translate(0, 0) rotate(0deg) scale(1);
+  --lp-aim-press: translate(18%, -4%) rotate(4deg) scale(1.04);
+}
+.lp-aim[data-tool='wand'] {
+  left: 82%;
+  top: 52%;
+  --lp-aim-idle: translate(34%, 26%) rotate(-22deg) scale(0.86);
+  --lp-aim-hover: translate(0, 0) rotate(0deg) scale(1);
+  --lp-aim-press: translate(18%, 12%) rotate(-14deg) scale(1.04);
+}
+
+.lp-aim-ring {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(91, 85, 99, 0.42);
+  pointer-events: none;
+  opacity: 0;
+  transform: scale(1.5);
+  transition:
+    opacity 0.18s ease,
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lp-aim-ring[data-tool='mallet'] {
+  left: 50%;
+  top: 20%;
+}
+.lp-aim-ring[data-tool='pin'] {
+  left: 86%;
+  top: 40%;
+}
+.lp-aim-ring[data-tool='wand'] {
+  left: 58%;
+  top: 30%;
+}
+
+.lp-balloon-btn:hover .lp-aim,
+.lp-balloon-btn:focus-visible .lp-aim {
+  opacity: 1;
+  transform: var(--lp-aim-hover);
+}
+.lp-balloon-btn:active .lp-aim {
+  opacity: 1;
+  transform: var(--lp-aim-press);
+}
+.lp-balloon-btn:hover .lp-aim-ring,
+.lp-balloon-btn:focus-visible .lp-aim-ring {
+  opacity: 0.75;
+  transform: scale(1);
+}
+.lp-balloon-btn:active .lp-aim-ring {
+  opacity: 1;
+  transform: scale(0.62);
+  border-color: rgba(91, 85, 99, 0.62);
+}
+
+/* ---------- 气球本体：蓄力形变 ---------- */
+
+.lp-balloon {
+  transform-origin: var(--lp-origin);
+}
+.lp-tense {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--lp-origin);
+}
+.lp-shape {
+  display: block;
+}
+
+/* 小木槌：向下加速砸落，气球被越压越扁、向两侧鼓起（蓄力终点 = 爆裂首帧）。 */
+.lp-float[data-tense='mallet'] .lp-tense {
+  animation: lp-charge-mallet var(--lp-press) cubic-bezier(0.55, 0, 0.9, 0.5)
+    var(--lp-enter) both;
+}
+@keyframes lp-charge-mallet {
+  from {
+    transform: translateY(0) scale(1, 1);
+  }
+  to {
+    transform: translateY(8px) scale(1.26, 0.7);
+  }
+}
+
+/* 小针：从右侧压入，整体向左回缩并变窄，配合凹口形成被顶住的绷紧感。 */
+.lp-float[data-tense='pin'] .lp-tense {
+  animation: lp-charge-pin var(--lp-press) cubic-bezier(0.3, 0, 0.62, 0.4)
+    var(--lp-enter) both;
+}
+@keyframes lp-charge-pin {
+  from {
+    transform: translate(0, 0) scale(1, 1) skewY(0deg);
+  }
+  to {
+    transform: translate(-12px, 2px) scale(0.935, 0.908) skewY(-1.8deg);
+  }
+}
+
+/* 魔法棒：星点聚拢时气球慢慢吸气、鼓胀并上浮。 */
+.lp-float[data-tense='wand'] .lp-tense {
+  animation: lp-charge-wand var(--lp-press) cubic-bezier(0.25, 0.5, 0.45, 1)
+    var(--lp-enter) both;
+}
+@keyframes lp-charge-wand {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  55% {
+    transform: translateY(-5px) scale(1.035);
+  }
+  100% {
+    transform: translateY(-9px) scale(1.065);
+  }
+}
+
+/* 小针接触点：在气球轮廓上咬出局部凹口，停顿结束后随爆裂瞬间回弹。 */
+.lp-dent-hole {
+  r: 0px;
+}
+.lp-float[data-tense='pin'] .lp-dent-hole {
+  animation: lp-dent-in var(--lp-press) cubic-bezier(0.35, 0, 0.7, 0.4)
+    var(--lp-enter) both;
+}
+@keyframes lp-dent-in {
+  from {
+    r: 0px;
+  }
+  to {
+    r: 32px;
+  }
+}
+.lp-float[data-phase='burst'][data-tool='pin'] .lp-dent-hole {
+  animation: lp-dent-out 0.1s ease-out both;
+}
+@keyframes lp-dent-out {
+  from {
+    r: 32px;
+  }
+  to {
+    r: 0px;
+  }
+}
+.lp-dent-shade {
+  opacity: 0;
+}
+.lp-float[data-tense='pin'] .lp-dent-shade {
+  animation: lp-dent-shade-in var(--lp-press) ease-out var(--lp-enter) both;
+}
+@keyframes lp-dent-shade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.95;
+  }
+}
+.lp-float[data-phase='burst'][data-tool='pin'] .lp-dent-shade {
+  animation: lp-dent-shade-out 0.12s ease-out both;
+}
+@keyframes lp-dent-shade-out {
+  from {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 小针接触点高亮：针尖压入时在凹口处聚成一个亮点，停顿期间保持并微微呼吸，穿透瞬间让位给全屏爆发。
+   以整个 windup 为时间轴：enter 160 / press 100 / hold 120（合计 380ms）→ 0% / 42% / 68% / 100%。 */
+.lp-pierce-glow {
+  position: absolute;
+  left: var(--lp-hit-x);
+  top: var(--lp-hit-y);
+  width: 48px;
+  height: 48px;
+  margin: -24px 0 0 -24px;
+  border-radius: 999px;
+  opacity: 0;
+  transform: scale(0.4);
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.92) 16%,
+    rgba(214, 240, 252, 0.62) 38%,
+    rgba(160, 208, 236, 0.22) 60%,
+    rgba(160, 208, 236, 0) 76%
+  );
+}
+.lp-float[data-tense='pin'] .lp-pierce-glow {
+  animation: lp-pierce-in var(--lp-windup, 380ms) linear both;
+}
+@keyframes lp-pierce-in {
+  0%,
+  42% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+  55% {
+    opacity: 0.72;
+    transform: scale(0.82);
+  }
+  68% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  82% {
+    opacity: 0.84;
+    transform: scale(0.9);
+  }
+  93% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* ---------- 气球破裂（按工具区分，首帧衔接蓄力终点） ---------- */
+
+/* 小木槌：接触瞬间极限压扁 → 反向回弹 → 2～3 次逐次衰减的短促颤动 → 撑开消散 */
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-balloon[data-dying='mallet'] {
+  animation: lp-burst-mallet var(--lp-burst) linear forwards;
+}
+@keyframes lp-burst-mallet {
+  0% {
+    transform: translateY(8px) scale(1.26, 0.7);
+    opacity: 1;
+  }
+  6% {
+    transform: translateY(0) scale(1.06, 0.84);
+    opacity: 1;
+  }
+  13% {
+    transform: translateY(-10px) scale(0.84, 1.22);
+    opacity: 1;
+  }
+  18% {
+    transform: translateY(-9px) scale(0.86, 1.19);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(3px) scale(1.1, 0.89);
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(-5px) scale(0.93, 1.09);
+    opacity: 1;
+  }
+  48% {
+    transform: translateY(-4px) scale(0.94, 1.075);
+    opacity: 1;
+  }
+  56% {
+    transform: translateY(1px) scale(1.05, 0.955);
+    opacity: 1;
+  }
+  64% {
+    transform: translateY(-1px) scale(0.985, 1.02);
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(0) scale(1, 1);
+    opacity: 1;
+  }
+  77% {
+    transform: translateY(2px) scale(1.06, 0.95);
+    opacity: 1;
+  }
+  88% {
+    transform: translateY(-4px) scale(1.15, 1.16);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translateY(-8px) scale(1.42, 1.42);
+    opacity: 0;
+  }
+}
+
+/* 小针：接触定格后瞬间反向弹开、连续快速回弹，再干脆涨破消散 */
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-balloon[data-dying='pin'] {
+  animation: lp-burst-pin var(--lp-burst) linear forwards;
+}
+@keyframes lp-burst-pin {
+  0% {
+    transform: translate(-12px, 2px) scale(0.935, 0.908) skewY(-1.8deg);
+    opacity: 1;
+  }
+  9% {
+    transform: translate(12px, -2px) scale(1.125, 1.045) skewY(1.8deg);
+    opacity: 1;
+  }
+  20% {
+    transform: translate(-4px, 1px) scale(0.965, 1.05) skewY(-0.8deg);
+    opacity: 1;
+  }
+  32% {
+    transform: translate(2.5px, 0) scale(1.035, 0.975) skewY(0.4deg);
+    opacity: 1;
+  }
+  46% {
+    transform: translate(-1px, 0) scale(0.99, 1.01) skewY(0deg);
+    opacity: 1;
+  }
+  58% {
+    transform: translate(0, 0) scale(1, 1) skewY(0deg);
+    opacity: 1;
+  }
+  68% {
+    transform: translate(0, -2px) scale(1.04, 0.98) skewY(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, -12px) scale(1.36, 1.28) skewY(0deg);
+    opacity: 0;
+  }
+}
+
+/* 魔法棒：三拍逐渐增强的星辉脉动，随后舒展上浮、化作星尘 */
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-balloon[data-dying='wand'] {
+  animation: lp-burst-wand var(--lp-burst) linear forwards;
+}
+@keyframes lp-burst-wand {
+  0% {
+    transform: translateY(-9px) scale(1.065, 1.065);
+    opacity: 1;
+  }
+  7% {
+    transform: translateY(-12px) scale(1.14, 1.11);
+    opacity: 1;
+  }
+  17% {
+    transform: translateY(-7px) scale(0.965, 1.035);
+    opacity: 1;
+  }
+  30% {
+    transform: translateY(-14px) scale(1.1, 1.085);
+    opacity: 1;
+  }
+  43% {
+    transform: translateY(-10px) scale(1, 1.025);
+    opacity: 1;
+  }
+  56% {
+    transform: translateY(-17px) scale(1.075, 1.06);
+    opacity: 1;
+  }
+  66% {
+    transform: translateY(-19px) scale(1.06, 1.045);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-56px) scale(1.36, 1.34);
+    opacity: 0;
+  }
+}
+
+/* 魔法棒：蓄力时从气球内部亮起，接触瞬间闪亮，爆裂后随星尘消散 */
+.lp-glow {
+  position: absolute;
+  inset: -28%;
+  opacity: 0;
+  border-radius: 999px;
+  pointer-events: none;
+  background: radial-gradient(
+    circle closest-side at 50% 50%,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(214, 201, 240, 0.5) 38%,
+    rgba(214, 201, 240, 0) 100%
+  );
+}
+.lp-float[data-phase='windup'][data-tool='wand'] .lp-glow {
+  animation: lp-glow-charge var(--lp-press) ease-in-out var(--lp-enter) both;
+}
+@keyframes lp-glow-charge {
+  0% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  60% {
+    opacity: 0.55;
+    transform: scale(1.03);
+  }
+  100% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+.lp-float[data-phase='burst'][data-tool='wand'] .lp-glow {
+  animation: lp-glow-burst var(--lp-burst) linear both;
+}
+@keyframes lp-glow-burst {
+  0% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+  10% {
+    opacity: 1;
+    transform: scale(1.26);
+  }
+  36% {
+    opacity: 0.55;
+    transform: scale(1.16);
+  }
+  70% {
+    opacity: 0.25;
+    transform: scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.34);
+  }
+}
+
+/* ---------- 画面震动（只作用于舞台视觉层） ---------- */
+
+.lp-shake[data-shake='mallet'] {
+  animation: lp-shake-mallet 0.3s cubic-bezier(0.2, 0.6, 0.3, 1) both;
+}
+@keyframes lp-shake-mallet {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  12% {
+    transform: translate3d(-5px, 7px, 0) rotate(-0.6deg);
+  }
+  28% {
+    transform: translate3d(4px, -5px, 0) rotate(0.5deg);
+  }
+  46% {
+    transform: translate3d(-3px, 3px, 0) rotate(-0.3deg);
+  }
+  64% {
+    transform: translate3d(2px, -2px, 0) rotate(0deg);
+  }
+  82% {
+    transform: translate3d(-1px, 1px, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+}
+.lp-shake[data-shake='pin'] {
+  animation: lp-shake-pin 0.16s ease-out both;
+}
+@keyframes lp-shake-pin {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  20% {
+    transform: translate3d(4px, 0, 0);
+  }
+  48% {
+    transform: translate3d(-3px, 0, 0);
+  }
+  74% {
+    transform: translate3d(1.5px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+}
+.lp-shake[data-shake='wand'] {
+  animation: lp-shake-wand 0.5s ease-out both;
+}
+@keyframes lp-shake-wand {
+  0% {
+    transform: scale(1);
+  }
+  22% {
+    transform: scale(1.025);
+  }
+  48% {
+    transform: scale(0.995);
+  }
+  72% {
+    transform: scale(1.008);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- 工具：入场 → 蓄力挥击 → 触及 → 收势 ---------- */
+
+.lp-fx {
+  --lp-tool-size: 84px;
+  --lp-flash-size: 180px;
+  --lp-flash-tint: rgba(255, 255, 255, 0.75);
+}
+@media (min-width: 640px) {
+  .lp-fx {
+    --lp-tool-size: 96px;
+  }
+}
+@media (min-width: 1024px) {
+  .lp-fx {
+    --lp-tool-size: 112px;
+  }
+}
+.lp-fx[data-tool='mallet'] {
+  --lp-flash-size: 210px;
+  --lp-flash-tint: rgba(255, 244, 224, 0.78);
+}
+.lp-fx[data-tool='pin'] {
+  --lp-flash-size: 116px;
+  --lp-flash-tint: rgba(255, 255, 255, 0.86);
+}
+.lp-fx[data-tool='wand'] {
+  --lp-flash-size: 236px;
+  --lp-flash-tint: rgba(214, 201, 240, 0.82);
+}
+
+.lp-tool-rig {
+  position: absolute;
+  left: var(--lp-hit-x);
+  top: var(--lp-hit-y);
+  width: var(--lp-tool-size);
+  height: var(--lp-tool-size);
+  margin: calc(var(--lp-tool-size) / -2) 0 0 calc(var(--lp-tool-size) / -2);
+  z-index: 6;
+  color: rgba(74, 68, 84, 0.9);
+  filter: drop-shadow(0 6px 10px rgba(91, 85, 99, 0.18));
+}
+.lp-tool-enter,
+.lp-tool-strike,
+.lp-tool-follow {
+  width: 100%;
+  height: 100%;
+  transform-origin: var(--lp-grip, 50% 50%);
+}
+
+/* 小木槌：右下角入场 → 高举后摆 → 加速下砸至接触点 → 顺势压下再弹开 */
+.lp-tool-rig[data-tool='mallet'] {
+  --lp-grip: 82% 84%;
+}
+.lp-tool-rig[data-tool='mallet'] .lp-tool-enter {
+  animation: lp-enter-mallet var(--lp-enter) cubic-bezier(0.16, 0.84, 0.32, 1) both;
+}
+@keyframes lp-enter-mallet {
+  0% {
+    transform: translate(92%, 104%) rotate(26deg) scale(0.68);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+.lp-tool-rig[data-tool='mallet'] .lp-tool-strike {
+  animation: lp-strike-mallet var(--lp-press) cubic-bezier(0.55, 0, 0.9, 0.5)
+    var(--lp-enter) both;
+}
+@keyframes lp-strike-mallet {
+  0% {
+    transform: translate(46%, -82%) rotate(60deg);
+  }
+  100% {
+    transform: translate(18%, -3%) rotate(-18deg);
+  }
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-tool-rig[data-tool='mallet']
+  .lp-tool-follow {
+  animation: lp-follow-mallet var(--lp-burst) linear both;
+}
+@keyframes lp-follow-mallet {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  8% {
+    transform: translate(6%, 5%) rotate(-10deg);
+    opacity: 1;
+  }
+  24% {
+    transform: translate(15%, -18%) rotate(-22deg);
+    opacity: 1;
+  }
+  56% {
+    transform: translate(27%, -38%) rotate(-30deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(40%, -60%) rotate(-36deg);
+    opacity: 0;
+  }
+}
+
+/* 小针：从右侧快速滑入 → 针尖抵住并压入 → 定格 → 被弹开 */
+.lp-tool-rig[data-tool='pin'] {
+  --lp-grip: 70% 32%;
+}
+.lp-tool-rig[data-tool='pin'] .lp-tool-enter {
+  animation: lp-enter-pin var(--lp-enter) cubic-bezier(0.16, 0.86, 0.3, 1) both;
+}
+@keyframes lp-enter-pin {
+  0% {
+    transform: translate(118%, 4%) rotate(-10deg) scale(0.68);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+.lp-tool-rig[data-tool='pin'] .lp-tool-strike {
+  animation: lp-strike-pin var(--lp-press) cubic-bezier(0.5, 0, 0.9, 0.5)
+    var(--lp-enter) both;
+}
+@keyframes lp-strike-pin {
+  0% {
+    transform: translate(54%, -16%) rotate(-16deg);
+  }
+  100% {
+    transform: translate(25%, -27%) rotate(0deg);
+  }
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-tool-rig[data-tool='pin']
+  .lp-tool-follow {
+  animation: lp-follow-pin var(--lp-burst) linear both;
+}
+@keyframes lp-follow-pin {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  14% {
+    transform: translate(8%, -3%) rotate(5deg);
+    opacity: 1;
+  }
+  45% {
+    transform: translate(30%, -10%) rotate(14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(64%, -22%) rotate(26deg);
+    opacity: 0;
+  }
+}
+
+/* 魔法棒：画弧入场 → 绕圈蓄力后点向命中点 → 回旋上浮 */
+.lp-tool-rig[data-tool='wand'] {
+  --lp-grip: 26% 78%;
+}
+.lp-tool-rig[data-tool='wand'] .lp-tool-enter {
+  animation: lp-enter-wand var(--lp-enter) cubic-bezier(0.18, 0.84, 0.3, 1) both;
+}
+@keyframes lp-enter-wand {
+  0% {
+    transform: translate(72%, 86%) rotate(-26deg) scale(0.7);
+    opacity: 0;
+  }
+  22% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+.lp-tool-rig[data-tool='wand'] .lp-tool-strike {
+  animation: lp-strike-wand var(--lp-press) cubic-bezier(0.35, 0.15, 0.4, 1)
+    var(--lp-enter) both;
+}
+@keyframes lp-strike-wand {
+  0% {
+    transform: translate(30%, 6%) rotate(-14deg);
+  }
+  34% {
+    transform: translate(26%, -8%) rotate(12deg);
+  }
+  68% {
+    transform: translate(14%, 2%) rotate(-10deg);
+  }
+  100% {
+    transform: translate(-24%, 22%) rotate(0deg);
+  }
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-tool-rig[data-tool='wand']
+  .lp-tool-follow {
+  animation: lp-follow-wand var(--lp-burst) linear both;
+}
+@keyframes lp-follow-wand {
+  0% {
+    transform: translate(0, 0) rotate(0deg);
+    opacity: 1;
+  }
+  18% {
+    transform: translate(10%, -8%) rotate(6deg);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(26%, -22%) rotate(14deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(50%, -50%) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 接触闪光 ---------- */
+
+.lp-impact-flash {
+  position: absolute;
+  left: var(--lp-hit-x);
+  top: var(--lp-hit-y);
+  width: var(--lp-flash-size);
+  height: var(--lp-flash-size);
+  margin: calc(var(--lp-flash-size) / -2) 0 0 calc(var(--lp-flash-size) / -2);
+  z-index: 5;
+  border-radius: 999px;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    var(--lp-flash-tint) 32%,
+    rgba(255, 255, 255, 0) 70%
+  );
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow'])
+  .lp-impact-flash {
+  animation: lp-flash 0.32s ease-out both;
+}
+@keyframes lp-flash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.45);
+  }
+  22% {
+    opacity: 0.85;
+    transform: scale(0.85);
+  }
+  55% {
+    opacity: 0.42;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.28);
+  }
+}
+
+
+/* ---------- 近景反馈（木槌近景环/柔烟、小针涟漪/气流、魔法棒星点收拢） ---------- */
+
+.lp-particle {
+  position: absolute;
+  left: var(--lp-hit-x, 50%);
+  top: var(--lp-hit-y, 34%);
+  display: block;
+  pointer-events: none;
+}
+
+/* 木槌冲击环与柔烟 */
+.lp-ring {
+  opacity: 0;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow']) .lp-ring {
+  animation: lp-ring 0.44s ease-out forwards;
+}
+@keyframes lp-ring {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1.2);
+    opacity: 0;
+  }
+}
+
+.lp-puff {
+  opacity: 0;
+  border-radius: 999px;
+  background: #ffffff;
+  filter: blur(2px);
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow']) .lp-puff {
+  animation: lp-puff 0.56s ease-out forwards;
+}
+@keyframes lp-puff {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.5;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+/* 小针：接触点涟漪与「嘶」的一线气流（紧接爆裂起点） */
+.lp-ripple {
+  opacity: 0;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow']) .lp-ripple {
+  animation: lp-ripple 0.32s ease-out 10ms forwards;
+}
+@keyframes lp-ripple {
+  0% {
+    transform: scale(0.18);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0;
+  }
+}
+
+.lp-jet {
+  opacity: 0;
+  border-radius: 999px;
+  background: currentColor;
+  transform-origin: left center;
+}
+.lp-float:is([data-phase='burst'], [data-phase='afterglow']) .lp-jet {
+  animation: lp-jet 0.28s ease-out forwards;
+}
+@keyframes lp-jet {
+  0% {
+    transform: translate(0, 0) scaleX(0.25);
+    opacity: 0.82;
+  }
+  100% {
+    transform: translate(58px, -22px) scaleX(1.7);
+    opacity: 0;
+  }
+}
+
+/* 魔法棒：星点收拢 */
+.lp-converge {
+  opacity: 0;
+}
+.lp-float[data-phase='windup'] .lp-converge {
+  animation: lp-converge 0.44s cubic-bezier(0.3, 0.8, 0.4, 1) forwards;
+}
+@keyframes lp-converge {
+  0% {
+    transform: translate(var(--sx, 0px), var(--sy, 0px)) scale(0.35);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(0, 0) scale(0.95);
+    opacity: 0;
+  }
+}
+
+/* ---------- 第四轮：全屏冲击层（portal 到 body，固定覆盖整个视口） ----------
+   共享舞台：.lp-screen 只提供全屏容器与原点变量（--lp-ox/--lp-oy）。
+   三套独立视觉导演各自使用独立命名空间与独立关键帧，互不共用：
+   .lp-m-* 小木槌（力量型） / .lp-p-* 小针（精准型） / .lp-w-* 魔法棒（魔法型）。
+   .lp-fxn 只用于蓄力期预栅格化，不承载任何视觉语义。 */
+
+.lp-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+}
+
+/* 以命中点为锚点的全屏节点共用定位（纯舞台坐标，不含任何工具视觉） */
+.lp-m-core,
+.lp-m-front,
+.lp-m-puff,
+.lp-m-splinter,
+.lp-m-chunk,
+.lp-p-pinch,
+.lp-p-flare,
+.lp-p-core,
+.lp-p-lance,
+.lp-p-hair,
+.lp-p-ray,
+.lp-p-glint,
+.lp-p-dot,
+.lp-p-strip,
+.lp-p-sliver,
+.lp-w-core,
+.lp-w-halo,
+.lp-w-wedge,
+.lp-w-twinkle,
+.lp-w-orb,
+.lp-w-star {
+  position: absolute;
+  left: var(--lp-ox);
+  top: var(--lp-oy);
+  display: block;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* 蓄力期间以近乎不可见的透明度预先栅格化各层，让爆发首帧只做合成、不卡顿 */
+.lp-screen[data-phase='windup'] .lp-fxn {
+  opacity: 0.003;
+}
+
+/* ======================================================================
+   一、小木槌 · 力量型
+   厚重压力锋（宽半透明带 + 清晰前沿，随扩散下沉）→ 层内震荡 → 重块喷发后受重力下坠
+   → 尘团最后扩散消散。无星形、无上浮、无旋转星芒。
+   ====================================================================== */
+
+.lp-m-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  background: radial-gradient(
+    circle at var(--lp-ox) var(--lp-oy),
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 244, 224, 0.86) 10%,
+    rgba(255, 232, 200, 0.36) 34%,
+    rgba(255, 238, 214, 0) 74%
+  );
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-flash {
+  animation: lp-m-flash 0.3s ease-out both;
+}
+@keyframes lp-m-flash {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.62;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 冲击点白热核盘：瞬间鼓开再收回 */
+.lp-m-core {
+  width: 140px;
+  height: 140px;
+  margin: -70px 0 0 -70px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(255, 246, 228, 0.9) 26%,
+    rgba(255, 230, 200, 0.4) 52%,
+    rgba(255, 230, 200, 0) 72%
+  );
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-core {
+  animation: lp-m-core 0.26s ease-out both;
+}
+@keyframes lp-m-core {
+  0% {
+    transform: scale(0.35);
+    opacity: 0.95;
+  }
+  30% {
+    transform: scale(1.5);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scale(2.3);
+    opacity: 0;
+  }
+}
+
+/* 厚重压力锋：SVG 内两圈（宽半透明带 + 清晰前沿），整体从命中点放大到覆盖全视口并越界 */
+.lp-m-front {
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  overflow: visible;
+  transform-origin: center;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-front {
+  animation: lp-m-front var(--lp-m-w-dur, 0.5s) cubic-bezier(0.16, 0.72, 0.24, 1)
+    var(--lp-m-w-delay, 0s) both;
+}
+@keyframes lp-m-front {
+  0% {
+    transform: translateY(0) scale(0.025);
+    opacity: 0;
+  }
+  4% {
+    opacity: var(--lp-m-w-op, 0.9);
+  }
+  22% {
+    transform: translateY(calc(var(--lp-m-sink, 10px) * 0.35))
+      scale(calc(var(--lp-m-w-scale, 30) * 0.3));
+    opacity: calc(var(--lp-m-w-op, 0.9) * 0.92);
+  }
+  52% {
+    transform: translateY(calc(var(--lp-m-sink, 10px) * 0.7))
+      scale(calc(var(--lp-m-w-scale, 30) * 0.68));
+    opacity: calc(var(--lp-m-w-op, 0.9) * 0.6);
+  }
+  100% {
+    transform: translateY(var(--lp-m-sink, 10px)) scale(var(--lp-m-w-scale, 30));
+    opacity: 0;
+  }
+}
+
+/* 重块：0→26% 猛冲喷发，26→44% 到边并越界，44→100% 边下坠边翻滚、渐隐 */
+.lp-m-chunk {
+  border-radius: 3px;
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-chunk {
+  animation-name: lp-m-chunk;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-m-chunk {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.82);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.12, 0.86, 0.3, 1);
+  }
+  26% {
+    transform: translate(var(--lp-m-fx, 0px), var(--lp-m-fy, 0px)) rotate(var(--lp-m-rot, 0deg))
+      scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.5, 1);
+  }
+  44% {
+    transform: translate(var(--lp-m-ex, 0px), var(--lp-m-ey, 0px))
+      rotate(var(--lp-m-rot-mid, 0deg)) scale(1);
+    opacity: 0.9;
+    animation-timing-function: linear;
+  }
+  100% {
+    transform: translate(var(--lp-m-dx, 0px), var(--lp-m-dy, 0px))
+      rotate(var(--lp-m-rot-end, 0deg)) scale(0.84);
+    opacity: 0;
+  }
+}
+
+/* 尖角碎屑：更快喷出、更快下坠熄灭 */
+.lp-m-splinter {
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-splinter {
+  animation-name: lp-m-splinter;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-m-splinter {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.7);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.1, 0.86, 0.28, 1);
+  }
+  26% {
+    transform: translate(var(--lp-m-fx, 0px), var(--lp-m-fy, 0px)) rotate(var(--lp-m-rot, 0deg))
+      scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.1, 0.5, 1);
+  }
+  100% {
+    transform: translate(var(--lp-m-dx, 0px), var(--lp-m-dy, 0px))
+      rotate(var(--lp-m-rot-end, 0deg)) scale(0.82);
+    opacity: 0;
+  }
+}
+
+/* 尘团：柔边径向渐变（不用 blur 滤镜），缓慢外扩并下沉，最后消散 */
+.lp-m-puff {
+  border-radius: 999px;
+  will-change: transform, opacity;
+  background: radial-gradient(
+    circle,
+    rgba(255, 247, 238, 0.95) 0%,
+    color-mix(in srgb, var(--lp-m-tint, #e3aca4) 62%, transparent) 44%,
+    transparent 74%
+  );
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-m-puff {
+  animation-name: lp-m-puff;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-m-puff {
+  0% {
+    transform: translate(0, 0) scale(0.6);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  6% {
+    opacity: var(--lp-m-op, 0.26);
+  }
+  30% {
+    transform: translate(var(--lp-m-fx, 0px), var(--lp-m-fy, 0px)) scale(1.05);
+    opacity: var(--lp-m-op, 0.26);
+    animation-timing-function: linear;
+  }
+  62% {
+    opacity: calc(var(--lp-m-op, 0.26) * 0.8);
+  }
+  100% {
+    transform: translate(var(--lp-m-dx, 0px), var(--lp-m-dy, 0px)) scale(1.5);
+    opacity: 0;
+  }
+}
+
+/* 小木槌专属：重击瞬间整个全屏层随冲击明显震荡（只作用于固定层，不改变页面布局） */
+.lp-screen[data-tool='mallet'] {
+  will-change: transform;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lp-screen[data-tool='mallet'][data-phase='burst'] {
+    animation: lp-screen-jolt 0.4s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  }
+}
+@keyframes lp-screen-jolt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  8% {
+    transform: translate3d(10px, -7px, 0) rotate(0.5deg);
+  }
+  20% {
+    transform: translate3d(-8px, 5px, 0) rotate(-0.42deg);
+  }
+  34% {
+    transform: translate3d(6px, 4px, 0) rotate(0.3deg);
+  }
+  50% {
+    transform: translate3d(-5px, -3px, 0) rotate(-0.22deg);
+  }
+  66% {
+    transform: translate3d(3px, 2px, 0) rotate(0.12deg);
+  }
+  82% {
+    transform: translate3d(-2px, -1px, 0) rotate(-0.06deg);
+  }
+}
+
+/* ======================================================================
+   二、小针 · 精准型（第六轮强化：刺入感 · 穿透感 · 爆发力度）
+   针尖白热核 + 收紧环 + 十字细芒 → 沿刺入方向的穿透长矛与两道发丝细环
+   → 12 条锐利放射线快速绷满全屏、持亮后回缩 → 22 根细长碎屑高速直线射出、钉在屏幕边缘
+   短暂停留后原地收缩；6 根更长的细长碎屑一路飞掠收窄消散；10 粒微粒贴边淡出；
+   最后 5 颗冷光点停在边缘缓慢自然消散。
+   无全屏震荡、无粗环、无星形、无上浮；所有运动均为直线径向或沿刺入轴线。
+   ====================================================================== */
+
+/* 接触点短促闪光：白热中心紧贴针尖，快速衰减（0.2s） */
+.lp-p-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  background: radial-gradient(
+    circle at var(--lp-ox) var(--lp-oy),
+    rgba(255, 255, 255, 1) 0%,
+    rgba(240, 251, 255, 0.96) 1.6%,
+    rgba(206, 235, 250, 0.62) 6.5%,
+    rgba(186, 224, 246, 0.26) 15%,
+    rgba(186, 224, 246, 0) 34%
+  );
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-flash {
+  animation: lp-p-flash 0.2s ease-out both;
+}
+@keyframes lp-p-flash {
+  0% {
+    opacity: 0;
+  }
+  5% {
+    opacity: 0.72;
+  }
+  22% {
+    opacity: 0.34;
+  }
+  55% {
+    opacity: 0.1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 针尖白热核：集中在命中点的短促爆发，0.24s 内由小鼓开并迅速熄灭 */
+.lp-p-core {
+  width: 150px;
+  height: 150px;
+  margin: -75px 0 0 -75px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    #ffffff 0%,
+    rgba(244, 252, 255, 0.98) 22%,
+    rgba(184, 226, 246, 0.7) 43%,
+    rgba(150, 205, 235, 0.18) 62%,
+    rgba(150, 205, 235, 0) 74%
+  );
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-core {
+  animation: lp-p-core 0.24s cubic-bezier(0.12, 0.8, 0.24, 1) both;
+}
+@keyframes lp-p-core {
+  0% {
+    transform: scale(0.22);
+    opacity: 1;
+  }
+  16% {
+    transform: scale(0.85);
+    opacity: 1;
+  }
+  40% {
+    transform: scale(1.45);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.1);
+    opacity: 0;
+  }
+}
+
+/* 针尖收紧：两道细圆环从 2.6× 收至 0.28× 并消失，表现扎入瞬间的局部压缩 */
+.lp-p-pinch {
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  border-radius: 999px;
+  border: 1.4px solid rgba(255, 255, 255, 0.92);
+}
+.lp-p-pinch--b {
+  border-width: 1px;
+  border-color: rgba(140, 192, 220, 0.92);
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-pinch {
+  animation: lp-p-pinch 0.09s cubic-bezier(0.3, 0.7, 0.3, 1) both;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-pinch--b {
+  animation-duration: 0.11s;
+  animation-delay: 0.012s;
+}
+@keyframes lp-p-pinch {
+  0% {
+    transform: scale(2.6);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(0.28);
+    opacity: 0;
+  }
+}
+
+/* 针尖十字细芒：一横一竖两条锐利亮线在 0.2s 内弹开并迅速收回 */
+.lp-p-flare {
+  will-change: transform, opacity;
+}
+.lp-p-flare--h {
+  width: 260px;
+  height: 1.6px;
+  margin: -0.8px 0 0 -130px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(207, 234, 248, 0.85) 28%,
+    #ffffff 50%,
+    rgba(207, 234, 248, 0.85) 72%,
+    transparent 100%
+  );
+}
+.lp-p-flare--v {
+  width: 1.6px;
+  height: 170px;
+  margin: -85px 0 0 -0.8px;
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    rgba(207, 234, 248, 0.85) 28%,
+    #ffffff 50%,
+    rgba(207, 234, 248, 0.85) 72%,
+    transparent 100%
+  );
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-flare--h {
+  animation: lp-p-flare-h 0.2s cubic-bezier(0.12, 0.8, 0.24, 1) both;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-flare--v {
+  animation: lp-p-flare-v 0.2s cubic-bezier(0.12, 0.8, 0.24, 1) both;
+}
+@keyframes lp-p-flare-h {
+  0% {
+    transform: scaleX(0.06);
+    opacity: 0;
+  }
+  12% {
+    transform: scaleX(0.92);
+    opacity: 1;
+  }
+  46% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleX(1.14);
+    opacity: 0;
+  }
+}
+@keyframes lp-p-flare-v {
+  0% {
+    transform: scaleY(0.06);
+    opacity: 0;
+  }
+  12% {
+    transform: scaleY(0.92);
+    opacity: 1;
+  }
+  46% {
+    transform: scaleY(1);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scaleY(1.14);
+    opacity: 0;
+  }
+}
+
+/* 穿透长矛：沿针的刺入轴线（左下 133°）从命中点贯出，前 26% 内刺满长度后持亮淡出 */
+.lp-p-lance {
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  transform: rotate(var(--lp-p-l-a, 0deg)) scaleX(0);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-lance {
+  animation-name: lp-p-lance;
+  animation-timing-function: cubic-bezier(0.12, 0.85, 0.2, 1);
+  animation-fill-mode: both;
+}
+@keyframes lp-p-lance {
+  0% {
+    transform: rotate(var(--lp-p-l-a, 0deg)) scaleX(0);
+    opacity: 0;
+  }
+  5% {
+    opacity: 1;
+  }
+  26% {
+    transform: rotate(var(--lp-p-l-a, 0deg)) scaleX(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.5, 0.4, 1);
+  }
+  55% {
+    transform: rotate(var(--lp-p-l-a, 0deg)) scaleX(1.03);
+    opacity: 0.78;
+  }
+  100% {
+    transform: rotate(var(--lp-p-l-a, 0deg)) scaleX(1.06);
+    opacity: 0;
+  }
+}
+
+/* 发丝细环：1.1–1.2px 极细描边，高速外扩盖过最远视口角后淡出 */
+.lp-p-hair {
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  overflow: visible;
+  transform-origin: center;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-hair {
+  animation: lp-p-hair var(--lp-p-h-dur, 0.3s) cubic-bezier(0.16, 0.8, 0.24, 1)
+    var(--lp-p-h-delay, 0s) both;
+}
+@keyframes lp-p-hair {
+  0% {
+    transform: scale(0.02);
+    opacity: 0;
+  }
+  3% {
+    opacity: var(--lp-p-h-op, 0.9);
+  }
+  26% {
+    transform: scale(calc(var(--lp-p-h-scale, 30) * 0.42));
+    opacity: calc(var(--lp-p-h-op, 0.9) * 0.86);
+  }
+  70% {
+    transform: scale(calc(var(--lp-p-h-scale, 30) * 0.8));
+    opacity: calc(var(--lp-p-h-op, 0.9) * 0.42);
+  }
+  100% {
+    transform: scale(var(--lp-p-h-scale, 30));
+    opacity: 0;
+  }
+}
+
+/* 锐利放射线：细而亮、方向明确；前 36% 内绷满全长，持亮到 66%，随后边偏转边回缩消失（像绷断的细线） */
+.lp-p-ray {
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    currentColor 0%,
+    currentColor 46%,
+    rgba(255, 255, 255, 0.95) 86%,
+    transparent 100%
+  );
+  transform: rotate(var(--lp-p-r-a, 0deg)) scaleX(0.04);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-ray {
+  animation-name: lp-p-ray;
+  animation-timing-function: cubic-bezier(0.08, 0.86, 0.16, 1);
+  animation-fill-mode: both;
+}
+@keyframes lp-p-ray {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--lp-p-r-a, 0deg)) scaleX(0.04);
+  }
+  6% {
+    opacity: var(--lp-p-r-op, 0.95);
+  }
+  36% {
+    opacity: var(--lp-p-r-op, 0.95);
+    transform: rotate(var(--lp-p-r-a, 0deg)) scaleX(1);
+    animation-timing-function: linear;
+  }
+  66% {
+    opacity: calc(var(--lp-p-r-op, 0.95) * 0.94);
+    transform: rotate(var(--lp-p-r-a, 0deg)) scaleX(1);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--lp-p-r-a-end, var(--lp-p-r-a, 0deg))) scaleX(0.82);
+  }
+}
+
+/* 细长碎屑（钉边）：0→30% 极速直线射到屏幕边缘（24–30% 处略越界回弹），
+   30→84% 钉在边缘短暂停留并缓慢变淡，84→100% 原地收窄消失。 */
+.lp-p-strip {
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    currentColor 34%,
+    currentColor 78%,
+    #ffffff 100%
+  );
+  transform: rotate(var(--lp-p-a, 0deg)) translateX(0) scaleX(0.35);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-strip {
+  animation-name: lp-p-strip;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-p-strip {
+  0% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(0) scaleX(0.35);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.04, 0.86, 0.1, 1);
+  }
+  3% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.04, 0.86, 0.1, 1);
+  }
+  24% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(calc(var(--lp-p-d, 200px) * 0.985))
+      scaleX(1.06);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.3, 0.6, 0.4, 1);
+  }
+  30% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(var(--lp-p-d, 200px)) scaleX(1);
+    opacity: 1;
+    animation-timing-function: linear;
+  }
+  48% {
+    opacity: 0.96;
+  }
+  84% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(var(--lp-p-d, 200px)) scaleX(1);
+    opacity: 0.78;
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  100% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(var(--lp-p-d, 200px)) scaleX(0.06);
+    opacity: 0;
+  }
+}
+
+/* 细长碎屑（飞掠）：更长更快，0→26% 冲出七成路程，随后减速继续前进并在飞行中收窄淡出，不停留 */
+.lp-p-sliver {
+  border-radius: 999px;
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    currentColor 30%,
+    currentColor 72%,
+    #ffffff 100%
+  );
+  transform: rotate(var(--lp-p-a, 0deg)) translateX(0) scaleX(0.45);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-sliver {
+  animation-name: lp-p-sliver;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-p-sliver {
+  0% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(0) scaleX(0.45);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.06, 0.86, 0.12, 1);
+  }
+  4% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.06, 0.86, 0.12, 1);
+  }
+  26% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(calc(var(--lp-p-d, 200px) * 0.72))
+      scaleX(1.1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.2, 0.55, 0.45, 1);
+  }
+  60% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(calc(var(--lp-p-d, 200px) * 0.94))
+      scaleX(0.94);
+    opacity: 0.72;
+    animation-timing-function: linear;
+  }
+  100% {
+    transform: rotate(var(--lp-p-a, 0deg)) translateX(var(--lp-p-d, 200px)) scaleX(0.68);
+    opacity: 0;
+  }
+}
+
+/* 微粒：0→30% 极速直线贴到屏幕边缘，再缓慢靠边，最后淡出 */
+.lp-p-dot {
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-dot {
+  animation-name: lp-p-dot;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-p-dot {
+  0% {
+    transform: translate(0, 0) scale(0.7);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.05, 0.86, 0.1, 1);
+  }
+  4% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.05, 0.86, 0.1, 1);
+  }
+  30% {
+    transform: translate(calc(var(--lp-p-dx, 0px) * 0.9), calc(var(--lp-p-dy, 0px) * 0.9))
+      scale(1);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.25, 0.5, 0.4, 1);
+  }
+  68% {
+    transform: translate(var(--lp-p-dx, 0px), var(--lp-p-dy, 0px)) scale(1);
+    opacity: 0.9;
+    animation-timing-function: linear;
+  }
+  100% {
+    transform: translate(var(--lp-p-dx, 0px), var(--lp-p-dy, 0px)) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* 冷光点：最后消散的稀疏冷光；0→26% 快速滑到 0.62–0.90 边处，停留并极慢外漂、逐渐变冷变暗 */
+.lp-p-glint {
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-p-glint {
+  animation-name: lp-p-glint;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-p-glint {
+  0% {
+    transform: translate(0, 0) scale(0.35);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.1, 0.78, 0.22, 1);
+  }
+  5% {
+    opacity: 0.95;
+    animation-timing-function: cubic-bezier(0.1, 0.78, 0.22, 1);
+  }
+  26% {
+    transform: translate(var(--lp-p-dx, 0px), var(--lp-p-dy, 0px)) scale(1);
+    opacity: 0.92;
+    animation-timing-function: linear;
+  }
+  52% {
+    transform: translate(var(--lp-p-dx, 0px), var(--lp-p-dy, 0px)) scale(1);
+    opacity: 0.6;
+  }
+  78% {
+    transform: translate(calc(var(--lp-p-dx, 0px) * 1.004), calc(var(--lp-p-dy, 0px) * 1.004))
+      scale(0.96);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(calc(var(--lp-p-dx, 0px) * 1.006), calc(var(--lp-p-dy, 0px) * 1.006))
+      scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ======================================================================
+   三、魔法棒 · 魔法型
+   能量核上浮 → 两次柔和 bloom → 双层呼吸发光光环 → 缓慢旋转的星芒楔形 → 螺旋星轨与上浮星尘。
+   无直线高速喷射、无重力下坠、无全屏震荡。
+   ====================================================================== */
+
+.lp-w-flash {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  background: radial-gradient(
+    circle at var(--lp-ox) var(--lp-oy),
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(238, 230, 255, 0.86) 12%,
+    rgba(214, 201, 240, 0.4) 34%,
+    rgba(234, 228, 244, 0) 78%
+  );
+}
+/* 单层两次柔和 bloom（峰值间隔约 0.25s）：只用一层全屏径向渐变，避免两层全屏贴图叠加 */
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-flash {
+  animation: lp-w-flash 0.98s ease-out both;
+}
+@keyframes lp-w-flash {
+  0% {
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.85;
+  }
+  18% {
+    opacity: 0.44;
+  }
+  30% {
+    opacity: 0.6;
+  }
+  46% {
+    opacity: 0.26;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 能量核：从 0.25× 鼓到 1.7× 同时上浮 18px，随后缓慢收回 */
+.lp-w-core {
+  width: 160px;
+  height: 160px;
+  margin: -80px 0 0 -80px;
+  border-radius: 999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(240, 232, 255, 0.92) 18%,
+    rgba(182, 163, 221, 0.5) 44%,
+    rgba(182, 163, 221, 0) 72%
+  );
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-core {
+  animation: lp-w-core 0.9s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+@keyframes lp-w-core {
+  0% {
+    transform: translateY(0) scale(0.25);
+    opacity: 0;
+  }
+  8% {
+    transform: translateY(-4px) scale(1.05);
+    opacity: 0.85;
+  }
+  32% {
+    transform: translateY(-18px) scale(1.7);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translateY(-26px) scale(1.85);
+    opacity: 0;
+  }
+}
+
+/* 双层呼吸光环：带柔和发光，透明度三次呼吸而非单调衰减 */
+.lp-w-halo {
+  width: 100px;
+  height: 100px;
+  margin: -50px 0 0 -50px;
+  overflow: visible;
+  transform-origin: center;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-halo {
+  animation: lp-w-halo var(--lp-w-h-dur, 1.2s) cubic-bezier(0.24, 0.6, 0.3, 1)
+    var(--lp-w-h-delay, 0s) both;
+}
+@keyframes lp-w-halo {
+  0% {
+    transform: scale(0.03);
+    opacity: 0;
+  }
+  5% {
+    opacity: var(--lp-w-h-op, 0.9);
+  }
+  22% {
+    transform: scale(calc(var(--lp-w-h-scale, 30) * 0.3));
+    opacity: calc(var(--lp-w-h-op, 0.9) * 0.7);
+  }
+  40% {
+    transform: scale(calc(var(--lp-w-h-scale, 30) * 0.48));
+    opacity: var(--lp-w-h-op, 0.9);
+  }
+  62% {
+    transform: scale(calc(var(--lp-w-h-scale, 30) * 0.72));
+    opacity: calc(var(--lp-w-h-op, 0.9) * 0.46);
+  }
+  80% {
+    transform: scale(calc(var(--lp-w-h-scale, 30) * 0.88));
+    opacity: calc(var(--lp-w-h-op, 0.9) * 0.64);
+  }
+  100% {
+    transform: scale(var(--lp-w-h-scale, 30));
+    opacity: 0;
+  }
+}
+
+/* 旋转星芒：根部窄、向外张开的楔形光束，缓慢旋转并两拍脉动（双层渐变模拟发光，不用滤镜） */
+.lp-w-wedge {
+  transform-origin: 0 50%;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 250, 240, 0.78) 0%,
+    rgba(255, 248, 238, 0.5) 26%,
+    rgba(230, 220, 250, 0.22) 58%,
+    rgba(230, 220, 250, 0) 100%
+  );
+  transform: rotate(var(--lp-w-a, 0deg)) scaleX(0);
+  will-change: transform, opacity;
+}
+.lp-w-wedge--lilac {
+  background: linear-gradient(
+    90deg,
+    rgba(240, 232, 255, 0.74) 0%,
+    rgba(214, 201, 240, 0.48) 28%,
+    rgba(182, 163, 221, 0.2) 60%,
+    rgba(182, 163, 221, 0) 100%
+  );
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-wedge {
+  animation-name: lp-w-wedge;
+  animation-timing-function: cubic-bezier(0.22, 0.62, 0.3, 1);
+  animation-fill-mode: both;
+}
+@keyframes lp-w-wedge {
+  0% {
+    transform: rotate(var(--lp-w-a, 0deg)) scaleX(0);
+    opacity: 0;
+  }
+  8% {
+    opacity: var(--lp-w-op, 0.66);
+  }
+  30% {
+    transform: rotate(var(--lp-w-a-mid, var(--lp-w-a, 0deg))) scaleX(0.62);
+    opacity: var(--lp-w-op, 0.66);
+  }
+  55% {
+    transform: rotate(var(--lp-w-a-mid2, var(--lp-w-a, 0deg))) scaleX(0.86);
+    opacity: calc(var(--lp-w-op, 0.66) * 0.46);
+  }
+  78% {
+    transform: rotate(var(--lp-w-a-end, var(--lp-w-a, 0deg))) scaleX(1);
+    opacity: calc(var(--lp-w-op, 0.66) * 0.78);
+  }
+  100% {
+    transform: rotate(var(--lp-w-a-end, var(--lp-w-a, 0deg))) scaleX(1);
+    opacity: 0;
+  }
+}
+
+/* 闪屑：在能量场固定位置原地闪现，不移动 */
+.lp-w-twinkle {
+  border-radius: 999px;
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-twinkle {
+  animation-name: lp-w-twinkle;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+@keyframes lp-w-twinkle {
+  0% {
+    transform: translate(var(--lp-w-x, 0px), var(--lp-w-y, 0px)) scale(0);
+    opacity: 0;
+  }
+  30% {
+    transform: translate(var(--lp-w-x, 0px), var(--lp-w-y, 0px)) scale(1.35);
+    opacity: 0.95;
+  }
+  60% {
+    transform: translate(var(--lp-w-x, 0px), var(--lp-w-y, 0px)) scale(0.9);
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate(var(--lp-w-x, 0px), var(--lp-w-y, 0px)) scale(0);
+    opacity: 0;
+  }
+}
+
+/* 柔光点：从能量环上浮现，左右轻摆着上浮 80–220px，闪烁交替淡出 */
+.lp-w-orb {
+  border-radius: 999px;
+  background: radial-gradient(circle, #ffffff 0%, var(--lp-w-orb-tint, #d6c9f0) 40%, transparent 74%);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-orb {
+  animation-name: lp-w-orb;
+  animation-timing-function: ease-out;
+  animation-fill-mode: both;
+}
+@keyframes lp-w-orb {
+  0% {
+    transform: translate(var(--lp-w-x0, 0px), var(--lp-w-y0, 0px)) scale(0.3);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.78;
+  }
+  35% {
+    transform: translate(var(--lp-w-mx1, 0px), var(--lp-w-my1, 0px)) scale(1);
+    opacity: 0.38;
+  }
+  55% {
+    transform: translate(var(--lp-w-mx2, 0px), var(--lp-w-my2, 0px)) scale(1.06);
+    opacity: 0.68;
+  }
+  80% {
+    transform: translate(var(--lp-w-mx3, 0px), var(--lp-w-my3, 0px)) scale(1);
+    opacity: 0.3;
+  }
+  100% {
+    transform: translate(var(--lp-w-ex, 0px), var(--lp-w-ey, 0px)) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* 星星：沿弧线螺旋外扩（30% 偏转 25–45°），再持续上浮并闪烁淡出 */
+.lp-w-star {
+  overflow: visible;
+  transform: translate(0, 0) rotate(0deg) scale(0.4);
+  will-change: transform, opacity;
+}
+.lp-screen:is([data-phase='burst'], [data-phase='afterglow']) .lp-w-star {
+  animation-name: lp-w-star;
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+@keyframes lp-w-star {
+  0% {
+    transform: translate(0, 0) rotate(0deg) scale(0.4);
+    opacity: 0;
+    animation-timing-function: cubic-bezier(0.16, 0.7, 0.3, 1);
+  }
+  8% {
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.16, 0.7, 0.3, 1);
+  }
+  30% {
+    transform: translate(var(--lp-w-x1, 0px), var(--lp-w-y1, 0px))
+      rotate(var(--lp-w-rot1, 0deg)) scale(1);
+    opacity: 0.92;
+    animation-timing-function: cubic-bezier(0.3, 0.4, 0.4, 1);
+  }
+  46% {
+    opacity: 0.96;
+    animation-timing-function: cubic-bezier(0.3, 0.4, 0.4, 1);
+  }
+  65% {
+    transform: translate(var(--lp-w-x2, 0px), var(--lp-w-y2, 0px))
+      rotate(var(--lp-w-rot2, 0deg)) scale(1.12);
+    opacity: 0.72;
+    animation-timing-function: ease-out;
+  }
+  82% {
+    opacity: 0.5;
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: translate(var(--lp-w-x3, 0px), var(--lp-w-y3, 0px))
+      rotate(var(--lp-w-rot3, 0deg)) scale(0.86);
+    opacity: 0;
+  }
+}
+
+/* ---------- 减少动态效果 ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-panel-in,
+  .lp-float,
+  .lp-string,
+  .lp-inflate,
+  .lp-badge-sway {
+    animation: none !important;
+  }
+
+  .lp-shake,
+  .lp-tense,
+  .lp-dent-hole,
+  .lp-dent-shade,
+  .lp-pierce-glow {
+    animation: none !important;
+  }
+  .lp-pierce-glow {
+    display: none !important;
+  }
+  .lp-dent-hole {
+    r: 0px;
+  }
+  .lp-dent-shade {
+    opacity: 0;
+  }
+
+  .lp-screen,
+  .lp-particle,
+  .lp-tool-rig,
+  .lp-glow,
+  .lp-impact-flash,
+  .lp-aim,
+  .lp-aim-ring {
+    display: none !important;
+  }
+
+  .lp-aim {
+    transition: none;
+  }
+
+  .lp-balloon[data-dying] {
+    animation: lp-balloon-fade 0.18s ease-out forwards !important;
+  }
+}
+
+@keyframes lp-balloon-fade {
+  to {
+    opacity: 0;
+  }
+}
